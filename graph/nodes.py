@@ -1,72 +1,180 @@
+from datetime import datetime
+
 from graph.state import EventState
 from tools.calendar import get_available_dates
 from config.llm import get_llm
+from config.settings import EVENT_DAY_PREFERENCE
 
-#SUGGEST IDEA NODE
-def suggest_event_idea(state: EventState) -> EventState:
-    llm=get_llm()
-    prompt=(
+
+# =========================
+# SUGGEST IDEA NODE
+# =========================
+def suggest_event_idea(state: EventState):
+    llm = get_llm()
+    prompt = (
         "You are organizing a CSI college technical event.\n"
         "Generate exactly 5 distinct event ideas.\n"
         "Return them as a numbered list (1 to 5).\n"
-        "Generate a one line description for the each idea."
+        "Generate a one line description for each idea."
     )
-    response=llm.invoke(prompt)
+    response = llm.invoke(prompt)
 
-    ideas=[]
+    ideas = []
     for line in response.content.split("\n"):
         if line.strip() and line[0].isdigit():
             ideas.append(line.split(".", 1)[1].strip())
 
-    state["ideas"] = ideas
-    state["selected_idea"] = None
-    state["idea_approved"] = False
-
+    state.ideas = ideas
+    state.selected_idea = None
+    state.idea_approved = False
     return state
 
 
-#APPROVE IDEA NODE(HUMAN)
-def human_approve_idea(state: EventState) -> EventState:
+# =========================
+# HUMAN APPROVE IDEA NODE
+# =========================
+def human_approve_idea(state: EventState):
     print("\nProposed Event Ideas:")
-    for idx, idea in enumerate(state["ideas"], start=1):
+    for idx, idea in enumerate(state.ideas, start=1):
         print(f"{idx}. {idea}")
 
     print("\nOptions:")
-    print("- Enter a number (1–5) to select an idea")
+    print("- Enter a number (1-5) to select an idea")
     print("- Enter 'r' to regenerate ideas")
     print("- Or type a custom event name")
 
     choice = input("\nYour choice: ").strip()
 
-    # Regenerate ideas
     if choice.lower() == "r":
-        state["idea_approved"] = False
+        state.idea_approved = False
         return state
 
-    # Numeric selection
     if choice.isdigit():
         index = int(choice) - 1
-        if 0 <= index < len(state["ideas"]):
-            state["selected_idea"] = state["ideas"][index]
-            state["idea_approved"] = True
+        if 0 <= index < len(state.ideas):
+            state.selected_idea = state.ideas[index]
+            state.idea_approved = True
             return state
 
-    # Manual override (custom idea)
     if choice:
-        state["selected_idea"] = choice
-        state["idea_approved"] = True
+        state.selected_idea = choice
+        state.idea_approved = True
         return state
 
     print("Invalid input. Regenerating ideas.")
-    state["idea_approved"] = False
+    state.idea_approved = False
     return state
 
 
+# =========================
+# FETCH DATE NODE
+# =========================
+def fetch_dates(state: EventState):
+    dates = get_available_dates()
 
-#FETCH DATE NODE
-def fetch_dates(state: EventState) -> EventState:
-    state["proposed_dates"] = get_available_dates()
     print("\nFetched Available Dates:")
-    for d in state["proposed_dates"]:
+    for d in dates:
         print("-", d)
+
+    state.proposed_dates = dates
+    state.rejected_dates.clear()
+    return state
+
+
+# =========================
+# DATE PICKING (RULE BASED)
+# =========================
+def pick_date_by_policy(state: EventState):
+    event_name = state.selected_idea.lower()
+    rejected = state.rejected_dates
+
+    preferred_day = "Saturday"  # default fallback
+
+    for key, day in EVENT_DAY_PREFERENCE.items():
+        if event_name.startswith(key) or key in event_name:
+            preferred_day = day
+            break
+
+    allowed_days = {"Friday", "Saturday"}
+    valid_dates = []
+
+    for d in state.proposed_dates:
+        if d in rejected:
+            continue
+
+        weekday = datetime.strptime(d, "%Y-%m-%d").strftime("%A")
+        if weekday == preferred_day and weekday in allowed_days:
+            valid_dates.append(d)
+
+    # Fallback: any Fri/Sat (still excluding rejected)
+    if not valid_dates:
+        for d in state.proposed_dates:
+            if d in rejected:
+                continue
+
+            weekday = datetime.strptime(d, "%Y-%m-%d").strftime("%A")
+            if weekday in allowed_days:
+                valid_dates.append(d)
+
+    # No valid dates → escalate
+    if not valid_dates:
+        state.selected_date = None
+        return state
+
+    state.selected_date = valid_dates[0]
+    state.date_approved = False
+    return state
+
+
+# =========================
+# HUMAN APPROVE DATE NODE
+# =========================
+def human_approve_date(state: EventState):
+
+    # Case 1: No policy dates left → force manual input
+    if state.selected_date is None:
+        print("\nNo valid dates left based on policy.")
+        choice = input(
+            "Please enter a custom date (YYYY-MM-DD): "
+        ).strip()
+    else:
+        print(f"\nProposed Event Date:\n{state.selected_date}")
+        choice = input(
+            "Approve this date? (y/n) or enter custom date (YYYY-MM-DD): "
+        ).strip()
+
+        if choice.lower() == "y":
+            state.date_approved = True
+            return state
+
+    # Case 2: Manual override (always validated)
+    if "-" in choice:
+        try:
+            dt = datetime.strptime(choice, "%Y-%m-%d")
+            weekday = dt.strftime("%A")
+
+            # HIL for policy violation
+            if weekday not in {"Friday", "Saturday"}:
+                confirm = input(
+                    f"⚠️ {choice} is a {weekday}, which violates policy.\n"
+                    "Do you still want to proceed? (y/n): "
+                ).strip().lower()
+
+                if confirm != "y":
+                    print("Okay, please choose another date.")
+                    return state
+
+            state.selected_date = choice
+            state.date_approved = True
+            return state
+
+        except ValueError:
+            print("Invalid date format. Please use YYYY-MM-DD.")
+            return state
+
+    # Case 3: Reject suggested policy date
+    if state.selected_date is not None:
+        state.rejected_dates.append(state.selected_date)
+
+    state.date_approved = False
     return state

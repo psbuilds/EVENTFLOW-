@@ -16,3 +16,9 @@ TEMPERATURE = 0.7
 # Optional safety limits (good defaults)
 MAX_TOKENS = 512
 TIMEOUT_SECONDS = 30
+
+# Preferred day based on event type or naming pattern
+EVENT_DAY_PREFERENCE = {
+    # High-priority / specific patterns
+    "coder of the month": "Saturday",        # ALL COMS to be conducted on a saturday.
+}
