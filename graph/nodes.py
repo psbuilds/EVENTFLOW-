@@ -6,9 +6,8 @@ from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
 
 
-# =========================
-# SUGGEST IDEA NODE
-# =========================
+#SUGGEST IDEA NODE
+
 def suggest_event_idea(state: EventState):
     llm = get_llm()
     prompt = (
@@ -30,9 +29,8 @@ def suggest_event_idea(state: EventState):
     return state
 
 
-# =========================
-# HUMAN APPROVE IDEA NODE
-# =========================
+#HUMAN APPROVE IDEA NODE
+
 def human_approve_idea(state: EventState):
     print("\nProposed Event Ideas:")
     for idx, idea in enumerate(state.ideas, start=1):
@@ -66,9 +64,8 @@ def human_approve_idea(state: EventState):
     return state
 
 
-# =========================
-# FETCH DATE NODE
-# =========================
+#FETCH DATE NODE
+
 def fetch_dates(state: EventState):
     dates = get_available_dates()
 
@@ -81,9 +78,8 @@ def fetch_dates(state: EventState):
     return state
 
 
-# =========================
-# DATE PICKING (RULE BASED)
-# =========================
+#DATE PICKING RULE BASED NODE
+
 def pick_date_by_policy(state: EventState):
     event_name = state.selected_idea.lower()
     rejected = state.rejected_dates
@@ -125,10 +121,8 @@ def pick_date_by_policy(state: EventState):
     state.date_approved = False
     return state
 
+#HUMAN APPROVE DATE NODE
 
-# =========================
-# HUMAN APPROVE DATE NODE
-# =========================
 def human_approve_date(state: EventState):
 
     # Case 1: No policy dates left → force manual input

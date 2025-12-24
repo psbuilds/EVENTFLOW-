@@ -17,23 +17,17 @@ from graph.routing import (
 def build_graph():
     graph = StateGraph(EventState)
 
-    # --------------------
-    # Nodes
-    # --------------------
+    #ADDING ALL NODES
     graph.add_node("suggest_event_idea", suggest_event_idea)
     graph.add_node("human_approve_idea", human_approve_idea)
     graph.add_node("fetch_dates", fetch_dates)
     graph.add_node("pick_date_by_policy", pick_date_by_policy)
     graph.add_node("human_approve_date", human_approve_date)
 
-    # --------------------
-    # Entry point
-    # --------------------
+    #ENTRY POINT
     graph.set_entry_point("suggest_event_idea")
 
-    # --------------------
-    # Idea flow
-    # --------------------
+    #IDEA FLOW
     graph.add_edge("suggest_event_idea", "human_approve_idea")
 
     graph.add_conditional_edges(
@@ -46,9 +40,7 @@ def build_graph():
         }
     )
 
-    # --------------------
-    # Date flow
-    # --------------------
+    #DATE FLOW
     graph.add_edge("fetch_dates", "pick_date_by_policy")
     graph.add_edge("pick_date_by_policy", "human_approve_date")
 
