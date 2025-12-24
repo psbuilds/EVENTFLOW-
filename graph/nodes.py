@@ -27,30 +27,40 @@ def suggest_event_idea(state: EventState) -> EventState:
 
 #APPROVE IDEA NODE(HUMAN)
 def human_approve_idea(state: EventState) -> EventState:
-    print("\nProposed Event Idea:")
+    print("\nProposed Event Ideas:")
     for idx, idea in enumerate(state["ideas"], start=1):
         print(f"{idx}. {idea}")
 
-    choice = input(
-        "\nSelect an idea number (1-5) or enter 'r' to regenerate: "
-    ).strip().lower()
+    print("\nOptions:")
+    print("- Enter a number (1–5) to select an idea")
+    print("- Enter 'r' to regenerate ideas")
+    print("- Or type a custom event name")
 
-    if choice=='r':
-        state["idea_approved"]=False
+    choice = input("\nYour choice: ").strip()
+
+    # Regenerate ideas
+    if choice.lower() == "r":
+        state["idea_approved"] = False
         return state
 
+    # Numeric selection
     if choice.isdigit():
         index = int(choice) - 1
         if 0 <= index < len(state["ideas"]):
             state["selected_idea"] = state["ideas"][index]
             state["idea_approved"] = True
             return state
-    
+
+    # Manual override (custom idea)
+    if choice:
+        state["selected_idea"] = choice
+        state["idea_approved"] = True
+        return state
+
     print("Invalid input. Regenerating ideas.")
     state["idea_approved"] = False
     return state
-    
-    
+
 
 
 #FETCH DATE NODE
