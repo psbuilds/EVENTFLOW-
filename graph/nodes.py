@@ -77,6 +77,9 @@ def fetch_dates(state: EventState):
 
     state.proposed_dates = dates
     state.rejected_dates.clear()
+    state.selected_date = None
+    state.date_approved = False
+
     return state
 
 
@@ -117,6 +120,7 @@ def pick_date_by_policy(state: EventState):
     # No valid dates → escalate
     if not valid_dates:
         state.selected_date = None
+        state.date_approved = False   
         return state
 
     state.selected_date = valid_dates[0]
@@ -189,6 +193,7 @@ def suggest_coordinators(state: EventState):
         print("Please manually enter coordinator names.")
         state.proposed_coordinators = []
         state.coordinators_approved = False
+        state.coordinators_exhausted = True
         return state
 
     state.proposed_coordinators = [
@@ -202,7 +207,9 @@ def suggest_coordinators(state: EventState):
     ]
 
     state.coordinators_approved = False
+    state.coordinators_exhausted = False
     return state
+
 
 
 #HUMAN APPROVAL FOR CO-ORDINATORS 
@@ -241,6 +248,7 @@ def human_approve_coordinators(state: EventState) -> EventState:
                 state.rejected_coordinator_ids.append(c["id"])
 
         state.coordinators_approved = False
+        state.coordinators_exhausted = False
         return state
 
     # MANUAL COORDINATOR OVERRIDE
@@ -269,4 +277,6 @@ def human_approve_coordinators(state: EventState) -> EventState:
     ]
 
     state.coordinators_approved = True
+    state.coordinators_exhausted = False
     return state
+

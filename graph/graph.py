@@ -60,7 +60,7 @@ def build_graph():
         }
     )
 
-    # ─── COORDINATOR FLOW ───────────────────────────
+    # COORDINATOR FLOW 
     graph.add_edge("suggest_coordinators", "human_approve_coordinators")
 
     graph.add_conditional_edges(

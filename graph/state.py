@@ -17,6 +17,8 @@ class EventState:
     final_coordinators: List[Dict] = field(default_factory=list)
     coordinators_approved: bool = False
     rejected_coordinator_ids: list[int] = field(default_factory=list)
+    coordinators_exhausted: bool = False
+
 
 
     writeup: Optional[str] = None

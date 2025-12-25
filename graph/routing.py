@@ -32,4 +32,8 @@ def route_after_date_approval(state: EventState) -> str:
 def route_after_coordinator_approval(state: EventState) -> str:
     if state.coordinators_approved:
         return "END"
+
+    if state.coordinators_exhausted:
+        return "human_approve_coordinators"
+
     return "suggest_coordinators"
