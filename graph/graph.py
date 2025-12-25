@@ -7,10 +7,13 @@ from graph.nodes import (
     fetch_dates,
     pick_date_by_policy,
     human_approve_date,
+    suggest_coordinators,
+    human_approve_coordinators,
 )
 from graph.routing import (
     route_after_idea_selection,
     route_after_date_approval,
+    route_after_coordinator_approval,
 )
 
 
@@ -23,6 +26,9 @@ def build_graph():
     graph.add_node("fetch_dates", fetch_dates)
     graph.add_node("pick_date_by_policy", pick_date_by_policy)
     graph.add_node("human_approve_date", human_approve_date)
+    graph.add_node("suggest_coordinators", suggest_coordinators)
+    graph.add_node("human_approve_coordinators", human_approve_coordinators)
+
 
     #ENTRY POINT
     graph.set_entry_point("suggest_event_idea")
@@ -50,7 +56,19 @@ def build_graph():
         {
             "pick_date_by_policy": "pick_date_by_policy",
             "human_approve_date": "human_approve_date",
-            "next_step": END,   # temporary end
+            "suggest_coordinators": "suggest_coordinators",
+        }
+    )
+
+    # ─── COORDINATOR FLOW ───────────────────────────
+    graph.add_edge("suggest_coordinators", "human_approve_coordinators")
+
+    graph.add_conditional_edges(
+        "human_approve_coordinators",
+        route_after_coordinator_approval,
+        {
+            "suggest_coordinators": "suggest_coordinators",
+            "END": END,
         }
     )
 

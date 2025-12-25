@@ -4,7 +4,9 @@ from graph.state import EventState
 from tools.calendar import get_available_dates
 from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
+from tools.coordinators import fetch_candidate_coordinators
 
+from db.repository import get_coordinators_by_names
 
 #SUGGEST IDEA NODE
 
@@ -171,4 +173,100 @@ def human_approve_date(state: EventState):
         state.rejected_dates.append(state.selected_date)
 
     state.date_approved = False
+    return state
+
+#SUGGEST EVENT CO-ORDINATORS 
+
+def suggest_coordinators(state: EventState):
+    candidates = fetch_candidate_coordinators(
+        excluded_ids=state.rejected_coordinator_ids,
+        limit=2
+    )
+
+    # Exhaustion handling
+    if not candidates:
+        print("\nNo new coordinators available.")
+        print("Please manually enter coordinator names.")
+        state.proposed_coordinators = []
+        state.coordinators_approved = False
+        return state
+
+    state.proposed_coordinators = [
+        {
+            "id": c.id,
+            "name": c.name,
+            "phone_number": c.phone_number,
+            "events_conducted": c.events_conducted,
+        }
+        for c in candidates
+    ]
+
+    state.coordinators_approved = False
+    return state
+
+
+#HUMAN APPROVAL FOR CO-ORDINATORS 
+
+
+def human_approve_coordinators(state: EventState) -> EventState:
+    print("\nProposed Coordinators:")
+
+    if not state.proposed_coordinators:
+        print("(none – manual input required)")
+    else:
+        for c in state.proposed_coordinators:
+            print(
+                f"- {c['name']} "
+                f"(events conducted: {c['events_conducted']})"
+            )
+
+    print("\nOptions:")
+    print("- Enter 'y' to approve these coordinators")
+    print("- Enter 'n' to reject and regenerate")
+    print("- Or enter comma-separated names to manually select coordinators")
+
+    choice = input("\nYour choice: ").strip()
+
+    # APPROVE AGENT PROPOSAL
+    if choice.lower() == "y":
+        state.final_coordinators = state.proposed_coordinators
+        state.coordinators_approved = True
+        return state
+
+    # REJECT AGENT PROPOSAL
+    if choice.lower() == "n":
+        # remember rejected coordinator IDs
+        for c in state.proposed_coordinators:
+            if c["id"] not in state.rejected_coordinator_ids:
+                state.rejected_coordinator_ids.append(c["id"])
+
+        state.coordinators_approved = False
+        return state
+
+    # MANUAL COORDINATOR OVERRIDE
+    names = [n.strip() for n in choice.split(",") if n.strip()]
+
+    if not names:
+        print("Invalid input. Regenerating coordinators.")
+        state.coordinators_approved = False
+        return state
+
+    coordinators = get_coordinators_by_names(names)
+
+    if len(coordinators) != len(names):
+        print("One or more coordinator names were not found.")
+        state.coordinators_approved = False
+        return state
+
+    state.final_coordinators = [
+        {
+            "id": c.id,
+            "name": c.name,
+            "phone_number": c.phone_number,
+            "events_conducted": c.events_conducted,
+        }
+        for c in coordinators
+    ]
+
+    state.coordinators_approved = True
     return state

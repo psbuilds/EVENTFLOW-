@@ -19,7 +19,7 @@ ELSE MOVE BACK TO PICK DATE NODE (NOT FETCH DATE NODE AS IN FUTURE IT WILL INVOL
 def route_after_date_approval(state: EventState) -> str:
     # Date approved → move forward
     if state.date_approved:
-        return "next_step"   # coordinators / writeup node
+        return "suggest_coordinators"  # coordinators / writeup node
 
     # No valid dates left → force manual input
     if state.selected_date is None:
@@ -27,3 +27,9 @@ def route_after_date_approval(state: EventState) -> str:
 
     # Date rejected → try next policy date
     return "pick_date_by_policy"
+
+
+def route_after_coordinator_approval(state: EventState) -> str:
+    if state.coordinators_approved:
+        return "END"
+    return "suggest_coordinators"

@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional,Dict
 
 @dataclass
 class EventState:
@@ -13,5 +13,10 @@ class EventState:
     selected_date: Optional[str] = None
     date_approved: bool = False
 
-    coordinators: List[str] = field(default_factory=list)
+    proposed_coordinators: List[Dict] = field(default_factory=list)
+    final_coordinators: List[Dict] = field(default_factory=list)
+    coordinators_approved: bool = False
+    rejected_coordinator_ids: list[int] = field(default_factory=list)
+
+
     writeup: Optional[str] = None
