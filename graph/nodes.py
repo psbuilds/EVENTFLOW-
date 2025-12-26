@@ -4,9 +4,11 @@ from graph.state import EventState
 from tools.calendar import get_available_dates
 from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
-from tools.coordinators import fetch_candidate_coordinators
+from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens
 
 from db.repository import get_coordinators_by_names
+
+import re  # for smarter parsing
 
 #SUGGEST IDEA NODE
 
@@ -253,12 +255,32 @@ def human_approve_coordinators(state: EventState) -> EventState:
 
     
     # MANUAL COORDINATOR OVERRIDE
-    if "," not in choice:
-        print("Please enter coordinator names separated by commas.")
-        state.coordinators_approved = False
-        return state
+    # Step 1: Try regex-based splitting (Option 2)
+    names = [
+        n.strip()
+        for n in re.split(r",\s*|\s{2,}", choice)
+        if n.strip()
+    ]
 
-    names = [n.strip() for n in choice.split(",") if n.strip()]
+    # Step 2: If regex yields only one name, try Option A reconstruction
+    if len(names) <= 1:
+        all_known_coordinators = fetch_candidate_coordinators(limit=1000)
+        known_names = [c.name for c in all_known_coordinators]
+
+        reconstructed = reconstruct_names_from_tokens(choice, known_names)
+
+        if reconstructed:
+            names = reconstructed
+        else:
+            print(
+                "Ambiguous coordinator input.\n"
+                "Please use comma-separated names "
+                "(e.g. Arjun, David)."
+            )
+            state.coordinators_approved = False
+            return state
+
+
 
     if not names:
         print("Invalid input. Regenerating coordinators.")
