@@ -251,7 +251,13 @@ def human_approve_coordinators(state: EventState) -> EventState:
         state.coordinators_exhausted = False
         return state
 
+    
     # MANUAL COORDINATOR OVERRIDE
+    if "," not in choice:
+        print("Please enter coordinator names separated by commas.")
+        state.coordinators_approved = False
+        return state
+
     names = [n.strip() for n in choice.split(",") if n.strip()]
 
     if not names:
