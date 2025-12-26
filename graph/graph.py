@@ -9,11 +9,14 @@ from graph.nodes import (
     human_approve_date,
     suggest_coordinators,
     human_approve_coordinators,
+    generate_event_writeup,
+    human_review_writeup
 )
 from graph.routing import (
     route_after_idea_selection,
     route_after_date_approval,
     route_after_coordinator_approval,
+    route_after_writeup
 )
 
 
@@ -28,6 +31,9 @@ def build_graph():
     graph.add_node("human_approve_date", human_approve_date)
     graph.add_node("suggest_coordinators", suggest_coordinators)
     graph.add_node("human_approve_coordinators", human_approve_coordinators)
+    graph.add_node("generate_event_writeup", generate_event_writeup)
+    graph.add_node("human_review_writeup", human_review_writeup)
+
 
 
     #ENTRY POINT
@@ -42,7 +48,7 @@ def build_graph():
         {
             "fetch_dates": "fetch_dates",
             "suggest_event_idea": "suggest_event_idea",
-            END: END,
+            
         }
     )
 
@@ -64,12 +70,21 @@ def build_graph():
     graph.add_edge("suggest_coordinators", "human_approve_coordinators")
 
     graph.add_conditional_edges(
-        "human_approve_coordinators",
-        route_after_coordinator_approval,
-        {
-            "suggest_coordinators": "suggest_coordinators",
-            "END": END,
-        }
+    "human_approve_coordinators",
+    route_after_coordinator_approval,
+    {
+        "suggest_coordinators": "suggest_coordinators",
+        "generate_event_writeup": "generate_event_writeup",
+    }
     )
+
+    #WRITE-UP FLOW
+    graph.add_edge("generate_event_writeup", "human_review_writeup")
+
+    graph.add_conditional_edges(
+    "human_review_writeup",
+    route_after_writeup
+    )
+
 
     return graph.compile()

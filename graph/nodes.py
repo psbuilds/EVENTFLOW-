@@ -10,6 +10,8 @@ from db.repository import get_coordinators_by_names
 
 import re  # for smarter parsing
 
+import json #for json returning in write-up node
+
 #SUGGEST IDEA NODE
 
 def suggest_event_idea(state: EventState):
@@ -306,5 +308,167 @@ def human_approve_coordinators(state: EventState) -> EventState:
 
     state.coordinators_approved = True
     state.coordinators_exhausted = False
+    return state
+
+
+#EVENT WRITE-UP NODE INITIAL GENERATION
+
+def generate_event_writeup(state: EventState):
+    llm = get_llm()
+
+    coordinator_names = ", ".join(
+        c["name"] for c in state.final_coordinators
+    )
+
+    prompt = f"""
+    You are preparing an official CSI college event write-up.
+
+    Event Name: {state.selected_idea}
+    Event Date: {state.selected_date}
+    Coordinators: {coordinator_names}
+
+    Generate a structured write-up with the following fields:
+    - title
+    - tagline
+    - description (3-4 lines)
+    - objectives (list of 3 bullet points)
+    - event_format
+    - target_audience
+    - expected_outcomes (2-3 bullet points)
+
+    Return ONLY valid JSON.
+    Do NOT include markdown or explanations.
+    """
+
+    response = llm.invoke(prompt)
+
+    try:
+        state.writeup = json.loads(response.content)
+        state.writeup_approved = False
+    except Exception:
+        print("Failed to parse write-up. Regenerating.")
+        state.writeup = None
+        state.writeup_approved = False
+
+    return state
+
+
+#HUMAN APPROVAL NODE FOR EVENT WRITEUP
+
+def human_review_writeup(state: EventState):
+    print("\n EVENT WRITE-UP \n")
+
+    for key, value in state.writeup.items():
+        print(f"{key.upper()}:")
+        if isinstance(value, list):
+            for item in value:
+                print(f"- {item}")
+        else:
+            print(value)
+        print()
+
+    print("Options:")
+    print("1. Approve write-up")
+    print("2. Regenerate entire write-up")
+    print("3. Edit a specific section")
+
+    choice = input("\nYour choice: ").strip()
+
+    # APPROVE
+    if choice == "1":
+        state.writeup_approved = True
+        return state
+
+    # FULL REGENERATE
+    if choice == "2":
+        state.writeup = None
+        state.writeup_approved = False
+        return state
+
+    # SECTION EDIT
+    if choice == "3":
+        print("\nWhich section do you want to edit?")
+        sections = list(state.writeup.keys())
+        for i, section in enumerate(sections, start=1):
+            print(f"{i}. {section}")
+
+        idx = input("\nEnter section number: ").strip()
+
+        if not idx.isdigit():
+            print("Invalid choice.")
+            return state
+
+        section_name = sections[int(idx) - 1]
+        feedback = input(
+            f"\nEnter feedback for '{section_name}': "
+        ).strip()
+
+        llm = get_llm()
+        event_year = state.selected_date.split("-")[0]
+        coordinator_names = ", ".join(
+            c["name"] for c in state.final_coordinators
+        )
+
+        strict_sections = {"title", "tagline"}
+
+        if section_name in strict_sections:
+            prompt = f"""
+        Replace the {section_name} EXACTLY with the user's input.
+        Do not add, remove, embellish, or rephrase anything.
+
+        IMPORTANT:
+        - Use the correct event year: {event_year}
+        - Do NOT add extra words
+
+        User Input:
+        {feedback}
+
+        Return ONLY the updated {section_name}.
+        """
+        else:
+            prompt = f"""
+        You are editing a single section of an official CSI event write-up.
+
+        Fixed Context (DO NOT CHANGE):
+        - Event Name: {state.selected_idea}
+        - Event Year: {event_year}
+        - Event Date: {state.selected_date}
+        - Coordinators: {coordinator_names}
+
+        Section to Edit: {section_name}
+
+        Current Content:
+        {state.writeup[section_name]}
+
+        User Feedback:
+        {feedback}
+
+        Rules:
+        - Update ONLY this section
+        - Keep formatting consistent
+        - Do NOT change event year, date, or coordinators
+        - If editing event_format, return a SINGLE descriptive paragraph (no JSON)
+
+        Return ONLY the updated content for this section.
+        """
+
+
+
+        response = llm.invoke(prompt)
+
+        # Replace only that section
+        if section_name in ["objectives", "expected_outcomes"]:
+            state.writeup[section_name] = [
+                line.strip("- ").strip()
+                for line in response.content.split("\n")
+                if line.strip()
+            ]
+        else:
+            state.writeup[section_name] = response.content.strip()
+
+        state.writeup_approved = False
+        return state
+
+    print("Invalid input.")
     return state
 

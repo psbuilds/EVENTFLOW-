@@ -19,6 +19,6 @@ class EventState:
     rejected_coordinator_ids: list[int] = field(default_factory=list)
     coordinators_exhausted: bool = False
 
+    writeup: dict | None = None
+    writeup_approved: bool = False
 
-
-    writeup: Optional[str] = None

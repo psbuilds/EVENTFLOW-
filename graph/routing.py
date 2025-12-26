@@ -1,4 +1,5 @@
 from graph.state import EventState
+from langgraph.graph import END
 
 #ROUTING AFTER IDEA APPROVAL
 '''
@@ -31,9 +32,18 @@ def route_after_date_approval(state: EventState) -> str:
 
 def route_after_coordinator_approval(state: EventState) -> str:
     if state.coordinators_approved:
-        return "END"
+        return "generate_event_writeup"
 
     if state.coordinators_exhausted:
         return "human_approve_coordinators"
 
     return "suggest_coordinators"
+
+def route_after_writeup(state: EventState) -> str:
+    if state.writeup_approved:
+        return END
+
+    if state.writeup is None:
+        return "generate_event_writeup"
+
+    return "human_review_writeup"
