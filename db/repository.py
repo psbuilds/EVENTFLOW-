@@ -24,8 +24,6 @@ def get_least_used_coordinators(limit=2):
     session.close()
     return coordinators
 
-from sqlalchemy import asc
-from db.models import Coordinator
 
 def get_least_used_coordinators_excluding(
     excluded_ids: list[int],

@@ -4,6 +4,7 @@ from typing import List, Optional,Dict
 @dataclass
 class EventState:
     ideas: List[str] = field(default_factory=list)
+    previous_ideas: List[str] = field(default_factory=list)
 
     selected_idea: Optional[str] = None
     idea_approved: bool = False

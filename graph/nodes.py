@@ -17,12 +17,15 @@ import json #for json returning in write-up node
 def suggest_event_idea(state: EventState):
     llm = get_llm()
     prompt = (
-        "You are organizing a CSI college technical event.\n"
-        "Generate exactly 5 distinct event ideas.\n"
-        "Return them as a numbered list (1 to 5).\n"
-        "Generate a one line description for each idea."
-    )
-    response = llm.invoke(prompt)
+    "You are organizing a CSI college technical event.\n\n"
+    "Previously suggested ideas (DO NOT repeat, rephrase, or create close variants of these):\n"
+    f"{state.previous_ideas}\n\n"
+    "Generate exactly 5 NEW and DISTINCT event ideas.\n"
+    "Return them as a numbered list (1 to 5).\n"
+    "Generate a one-line description for each idea.\n"
+)
+
+    response = llm.invoke(prompt,temperature=0.7)
 
     ideas = []
     for line in response.content.split("\n"):
@@ -30,6 +33,7 @@ def suggest_event_idea(state: EventState):
             ideas.append(line.split(".", 1)[1].strip())
 
     state.ideas = ideas
+    state.previous_ideas.extend(ideas)
     state.selected_idea = None
     state.idea_approved = False
     return state
@@ -93,7 +97,7 @@ def pick_date_by_policy(state: EventState):
     event_name = state.selected_idea.lower()
     rejected = state.rejected_dates
 
-    preferred_day = "Saturday"  # default fallback
+    preferred_day = "Friday"  # default fallback
 
     for key, day in EVENT_DAY_PREFERENCE.items():
         if event_name.startswith(key) or key in event_name:
