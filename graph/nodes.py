@@ -5,6 +5,7 @@ from tools.calendar import get_available_dates
 from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
 from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens
+from tools.calendar import create_calendar_event
 
 from db.repository import get_coordinators_by_names
 
@@ -171,6 +172,19 @@ def human_approve_date(state: EventState):
                 if confirm != "y":
                     print("Okay, please choose another date.")
                     return state
+            
+            #Additional Check to see if manual date is in propsed dates if not reject it 
+            if choice not in state.proposed_dates:
+                confirm=input(
+                    f"{choice} is NOT available on the calendar (already busy).\n"
+                "Do you still want to proceed? (y/n): "
+                ).strip().lower()
+
+                if confirm!='y':
+                    print("Okay, Please Choose Another Date.")
+                    return state
+
+
 
             state.selected_date = choice
             state.date_approved = True
@@ -475,4 +489,17 @@ def human_review_writeup(state: EventState):
 
     print("Invalid input.")
     return state
+
+
+
+def publish_event_to_calendar(state: EventState):
+    event_id = create_calendar_event(
+        title=state.writeup["title"],
+        description=state.writeup["description"],
+        event_date=state.selected_date,
+    )
+
+    state.calendar_event_id = event_id
+    return state
+
 

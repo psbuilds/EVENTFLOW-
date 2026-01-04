@@ -1,12 +1,13 @@
 from typing import List
 import csv
 from pathlib import Path
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date,time
 from typing import List, Set
 
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
-
+from datetime import datetime, timedelta, date
+from zoneinfo import ZoneInfo
 
 #CALENDAR INTEGRATION PHASE 1(READ ONLY)
 #CONTRACT DEFINING WHAT MUST BE THE RETUNING STUFF THAT THE FUTURE CALENDARS USED MUST RETURN 
@@ -36,24 +37,29 @@ class GoogleCalendarProvider(CalendarProvider):
         return self._compute_free_dates(busy_dates)
     
     def _get_busy_dates(self) -> Set[str]:
-        now = datetime.utcnow()
-        end = now + timedelta(days=30)
+        tz = ZoneInfo("UTC")
+
+        today = date.today()
+        start = datetime.combine(today, time.min, tzinfo=tz)
+        end = start + timedelta(days=31)
 
         events = self.service.events().list(
             calendarId=self.calendar_id,
-            timeMin=now.isoformat() + "Z",
-            timeMax=end.isoformat() + "Z",
+            timeMin=start.isoformat(),
+            timeMax=end.isoformat(),
             singleEvents=True,
             orderBy="startTime",
+            timeZone="UTC",
         ).execute()
 
         busy = set()
 
         for event in events.get("items", []):
-            start = event["start"].get("date")
-            if not start:
-                start = event["start"]["dateTime"][:10]
-            busy.add(start)
+            if "date" in event["start"]:
+                busy.add(event["start"]["date"])
+            # Timed event
+            elif "dateTime" in event["start"]:
+                busy.add(event["start"]["dateTime"][:10])
 
         return busy
     
