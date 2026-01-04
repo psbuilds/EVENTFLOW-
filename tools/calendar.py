@@ -1,6 +1,11 @@
 from typing import List
 import csv
 from pathlib import Path
+from datetime import datetime, timedelta, date
+from typing import List, Set
+
+from google.oauth2.service_account import Credentials
+from googleapiclient.discovery import build
 
 
 #CALENDAR INTEGRATION PHASE 1(READ ONLY)
@@ -14,6 +19,83 @@ class CalendarProvider:
         Return Available dates in YYYY-MM-DD Format.
         """
         raise NotImplementedError
+    
+
+class GoogleCalendarProvider(CalendarProvider):
+
+    def __init__(self,calendar_id:str,credentials_path:str):
+        self.calendar_id=calendar_id
+        self.creds = Credentials.from_service_account_file(
+            credentials_path,
+            scopes=["https://www.googleapis.com/auth/calendar"],
+        )
+        self.service = build("calendar", "v3", credentials=self.creds)
+
+    def get_available_dates(self) ->List[str]:
+        busy_dates=self._get_busy_dates()
+        return self._compute_free_dates(busy_dates)
+    
+    def _get_busy_dates(self) -> Set[str]:
+        now = datetime.utcnow()
+        end = now + timedelta(days=30)
+
+        events = self.service.events().list(
+            calendarId=self.calendar_id,
+            timeMin=now.isoformat() + "Z",
+            timeMax=end.isoformat() + "Z",
+            singleEvents=True,
+            orderBy="startTime",
+        ).execute()
+
+        busy = set()
+
+        for event in events.get("items", []):
+            start = event["start"].get("date")
+            if not start:
+                start = event["start"]["dateTime"][:10]
+            busy.add(start)
+
+        return busy
+    
+    def _compute_free_dates(self, busy_dates: Set[str]) -> List[str]:
+        free = []
+        today = date.today()
+
+        for i in range(1, 31):
+            d = today + timedelta(days=i)
+            weekday = d.strftime("%A")
+
+            if weekday not in {"Friday", "Saturday"}:
+                continue
+
+            d_str = d.isoformat()
+            if d_str not in busy_dates:
+                free.append(d_str)
+
+        return free
+    
+    def create_event(self,title: str,description: str,event_date: str,):
+        event = {
+        "summary": title,
+        "description": description + "\n\nCreated by CSI Event Agent",
+        "start": {
+            "date": event_date,
+        },
+        "end": {
+            "date": event_date,
+        },
+        }
+
+        created_event = self.service.events().insert(
+            calendarId=self.calendar_id,
+            body=event,
+        ).execute()
+
+        return created_event["id"]
+    
+
+
+    
 
 class CSVCalendarProvider(CalendarProvider):
     """
@@ -62,3 +144,19 @@ def get_available_dates() ->List[str]:
 def set_calendar_provider(provider:CalendarProvider):
     global _PROVIDER
     _PROVIDER=provider
+
+def create_calendar_event(
+    title: str,
+    description: str,
+    event_date: str,
+):
+    if not isinstance(_PROVIDER, GoogleCalendarProvider):
+        raise RuntimeError(
+            "Current calendar provider does not support writing events"
+        )
+
+    return _PROVIDER.create_event(
+        title=title,
+        description=description,
+        event_date=event_date,
+    )
