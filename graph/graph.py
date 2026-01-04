@@ -10,7 +10,8 @@ from graph.nodes import (
     suggest_coordinators,
     human_approve_coordinators,
     generate_event_writeup,
-    human_review_writeup
+    human_review_writeup,
+    publish_event_to_calendar
 )
 from graph.routing import (
     route_after_idea_selection,
@@ -33,6 +34,8 @@ def build_graph():
     graph.add_node("human_approve_coordinators", human_approve_coordinators)
     graph.add_node("generate_event_writeup", generate_event_writeup)
     graph.add_node("human_review_writeup", human_review_writeup)
+    graph.add_node("publish_event", publish_event_to_calendar)
+
 
 
 
@@ -83,8 +86,13 @@ def build_graph():
 
     graph.add_conditional_edges(
     "human_review_writeup",
-    route_after_writeup
-    )
+    route_after_writeup,
+    {
+        "publish_event": "publish_event",
+        "human_review_writeup": "human_review_writeup",
+    }
+)
+    graph.add_edge("publish_event",END)
 
 
     return graph.compile()

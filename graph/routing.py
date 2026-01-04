@@ -41,7 +41,7 @@ def route_after_coordinator_approval(state: EventState) -> str:
 
 def route_after_writeup(state: EventState) -> str:
     if state.writeup_approved:
-        return END
+        return "publish_event"
 
     if state.writeup is None:
         return "generate_event_writeup"

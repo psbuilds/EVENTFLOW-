@@ -6,6 +6,7 @@ from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
 from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens
 from tools.calendar import create_calendar_event
+from tools.calendar import create_calendar_event
 
 from db.repository import get_coordinators_by_names
 
@@ -491,8 +492,12 @@ def human_review_writeup(state: EventState):
     return state
 
 
-
+#PUBLISH EVENT TO CALENDAR
 def publish_event_to_calendar(state: EventState):
+    # Safety (only publish once)
+    if getattr(state, "calendar_event_id", None):
+        return state
+
     event_id = create_calendar_event(
         title=state.writeup["title"],
         description=state.writeup["description"],
@@ -500,6 +505,7 @@ def publish_event_to_calendar(state: EventState):
     )
 
     state.calendar_event_id = event_id
-    return state
+    print(f"Event created on Google Calendar (ID: {event_id})")
 
+    return state
 
