@@ -338,26 +338,33 @@ def generate_event_writeup(state: EventState):
     coordinator_names = ", ".join(
         c["name"] for c in state.final_coordinators
     )
-
+    #Prompt Must be changed later as the one being used is weak and has much more scope for improvements.
     prompt = f"""
-    You are preparing an official CSI college event write-up.
+    You are a JSON generator.
+
+    Return a JSON object with EXACTLY this schema:
+    {{
+    "title": "string",
+    "tagline": "string",
+    "description": "single paragraph string, no newline characters",
+    "objectives": ["string", "string", "string"],
+    "event_format": "string",
+    "target_audience": "string",
+    "expected_outcomes": ["string", "string"]
+    }}
+
+    Rules:
+    - Output must start with '{{' and end with '}}'
+    - No markdown
+    - No explanations
+    - No newline characters inside string values
+    - Arrays must be valid JSON arrays
 
     Event Name: {state.selected_idea}
     Event Date: {state.selected_date}
     Coordinators: {coordinator_names}
-
-    Generate a structured write-up with the following fields:
-    - title
-    - tagline
-    - description (3-4 lines)
-    - objectives (list of 3 bullet points)
-    - event_format
-    - target_audience
-    - expected_outcomes (2-3 bullet points)
-
-    Return ONLY valid JSON.
-    Do NOT include markdown or explanations.
     """
+
 
     response = llm.invoke(prompt)
 
@@ -375,6 +382,10 @@ def generate_event_writeup(state: EventState):
 #HUMAN APPROVAL NODE FOR EVENT WRITEUP
 
 def human_review_writeup(state: EventState):
+    #Fail safe in case writeup is not generated
+    if state.writeup is None:
+        print("NO Valid Write-Up For Review")
+        return state 
     print("\n EVENT WRITE-UP \n")
 
     for key, value in state.writeup.items():

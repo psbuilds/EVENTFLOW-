@@ -9,7 +9,7 @@ from googleapiclient.discovery import build
 from datetime import datetime, timedelta, date
 from zoneinfo import ZoneInfo
 
-#CALENDAR INTEGRATION PHASE 1(READ ONLY)
+#CALENDAR INTEGRATION (Uploading events to calendars is completed)
 #CONTRACT DEFINING WHAT MUST BE THE RETUNING STUFF THAT THE FUTURE CALENDARS USED MUST RETURN 
 class CalendarProvider:
     """
