@@ -22,4 +22,5 @@ class EventState:
 
     writeup: dict | None = None
     writeup_approved: bool = False
+    coordinator_updates_persisted: bool=False
 

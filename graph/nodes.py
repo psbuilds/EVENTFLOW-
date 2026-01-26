@@ -4,11 +4,12 @@ from graph.state import EventState
 from tools.calendar import get_available_dates
 from config.llm import get_llm
 from config.settings import EVENT_DAY_PREFERENCE
-from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens
+from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens,increment_events_conducted
 from tools.calendar import create_calendar_event
 from tools.calendar import create_calendar_event
 
 from db.repository import get_coordinators_by_names
+
 
 import re  # for smarter parsing
 
@@ -518,5 +519,16 @@ def publish_event_to_calendar(state: EventState):
     state.calendar_event_id = event_id
     print(f"Event created on Google Calendar (ID: {event_id})")
 
+    return state
+
+#To be added as final node after entire workflow to update number of events column
+def persist_coordinator_updates(state:EventState)->EventState:
+    if not state.writeup_approved:
+        return state
+    if state.coordinator_updates_persisted:
+        return state                                #Prevent mulitple updates in a single session
+    
+    increment_events_conducted(state.final_coordinators)
+    state.coordinator_updates_persisted=True
     return state
 

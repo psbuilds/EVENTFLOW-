@@ -11,7 +11,8 @@ from graph.nodes import (
     human_approve_coordinators,
     generate_event_writeup,
     human_review_writeup,
-    publish_event_to_calendar
+    publish_event_to_calendar,
+    persist_coordinator_updates
 )
 from graph.routing import (
     route_after_idea_selection,
@@ -35,6 +36,7 @@ def build_graph():
     graph.add_node("generate_event_writeup", generate_event_writeup)
     graph.add_node("human_review_writeup", human_review_writeup)
     graph.add_node("publish_event", publish_event_to_calendar)
+    graph.add_node("persist_coordinator_updates",persist_coordinator_updates)
 
 
 
@@ -92,7 +94,8 @@ def build_graph():
         "human_review_writeup": "human_review_writeup",
     }
 )
-    graph.add_edge("publish_event",END)
+    graph.add_edge("publish_event","persist_coordinator_updates")     #Coordinator no:of events conducted updated
+    graph.add_edge("persist_coordinator_updates",END)                 #Final End State 
 
 
     return graph.compile()

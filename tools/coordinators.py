@@ -1,3 +1,7 @@
+from typing import List,Dict
+from db.models import Coordinator
+from db.init_db import Session
+
 from db.repository import (
     get_least_used_coordinators,
     get_least_used_coordinators_excluding
@@ -46,3 +50,23 @@ def reconstruct_names_from_tokens(input_str: str, known_names: list[str]):
             return None  # ambiguous input
 
     return result
+
+
+#Function for Incrementing evnets conducted after corrdinators are selected and event is confirmed.
+def increment_events_conducted(final_coordinators: List[Dict])->None:
+    """
+    Increment events_conducted for the given coordinators.
+    This function is intentionally side-effect-only.
+    """
+    db=Session()
+
+    try:
+        for c in final_coordinators:
+            coordinator=db.get(Coordinator,c["id"])
+            if coordinator:
+                coordinator.events_conducted+=1
+        db.commit()
+    finally:
+        db.close()
+
+
