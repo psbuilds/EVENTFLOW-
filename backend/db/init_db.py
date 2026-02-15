@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from db.models import Base, Coordinator
+from backend.db.models import Base, Coordinator
 
 DATABASE_URL = "sqlite:///coordinators.db"
 

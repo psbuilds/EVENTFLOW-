@@ -1,8 +1,8 @@
 from typing import List,Dict
-from db.models import Coordinator
-from db.init_db import Session
+from backend.db.models import Coordinator
+from backend.db.init_db import Session
 
-from db.repository import (
+from backend.db.repository import (
     get_least_used_coordinators,
     get_least_used_coordinators_excluding
 )

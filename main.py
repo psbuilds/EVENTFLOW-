@@ -1,21 +1,38 @@
-from graph.state import EventState
-from graph.graph import build_graph
-from tools.calendar import set_calendar_provider,GoogleCalendarProvider
+# main.py
 
-if __name__ == "__main__":
-    # main.py
+import sys
+import asyncio
+
+from backend.tools.calendar import set_calendar_provider, GoogleCalendarProvider
+
+
+def setup_calendar():
     set_calendar_provider(
         GoogleCalendarProvider(
-        calendar_id="sbrsetcsi@gmail.com",
-        credentials_path="config/google_calendar_sa.json",
+            calendar_id="sbrsetcsi@gmail.com",
+            credentials_path="backend/config/google_calendar_sa.json",
         )
     )
 
-    app = build_graph()
 
-    initial_state = EventState()  
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage:")
+        print("  python main.py cli")
+        print("  python main.py discord")
+        exit()
 
-    final_state = app.invoke(initial_state)
+    setup_calendar()
 
-    print("\nFinal State:")
-    print(final_state)
+    mode = sys.argv[1]
+
+    if mode == "cli":
+        from interfaces.cli_app import run_cli
+        asyncio.run(run_cli())
+
+    elif mode == "discord":
+        from interfaces.discord_bot import run_discord
+        run_discord()
+
+    else:
+        print("Invalid mode.")

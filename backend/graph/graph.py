@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END
 
-from graph.state import EventState
-from graph.nodes import (
+from backend.graph.state import EventState
+from backend.graph.nodes import (
     suggest_event_idea,
     human_approve_idea,
     fetch_dates,
@@ -14,7 +14,7 @@ from graph.nodes import (
     publish_event_to_calendar,
     persist_coordinator_updates
 )
-from graph.routing import (
+from backend.graph.routing import (
     route_after_idea_selection,
     route_after_date_approval,
     route_after_coordinator_approval,
@@ -53,6 +53,7 @@ def build_graph():
         {
             "fetch_dates": "fetch_dates",
             "suggest_event_idea": "suggest_event_idea",
+            END: END
             
         }
     )

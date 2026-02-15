@@ -1,5 +1,5 @@
-from db.init_db import Session
-from db.models import Coordinator
+from backend.db.init_db import Session
+from backend.db.models import Coordinator
 
 db = Session()
 
