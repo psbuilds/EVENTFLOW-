@@ -1,4 +1,4 @@
-from graph.state import EventState
+from backend.graph.state import EventState
 from langgraph.graph import END
 
 #ROUTING AFTER IDEA APPROVAL
@@ -7,9 +7,16 @@ IF APPROVED THEN MOVE TO FETCH_DATES NODE
 ELSE MOVE BACK TO SUGGEST EVENT IDEA NODE
 '''
 def route_after_idea_selection(state: EventState) -> str:
+
+    # If waiting for human input → stop graph here
+    if state.awaiting_input:
+        return END
+
     if state.idea_approved:
         return "fetch_dates"
+
     return "suggest_event_idea"
+
 
 
 #ROUTING AFTER DATE APPROVAL

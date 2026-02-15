@@ -24,3 +24,10 @@ class EventState:
     writeup_approved: bool = False
     coordinator_updates_persisted: bool=False
 
+    # Additional state handlers for seperating backend from other layers
+    awaiting_input : bool = False
+    prompt: dict | None = None
+    user_response : str | None = None
+
+
+

@@ -1,14 +1,14 @@
 from datetime import datetime
 
-from graph.state import EventState
-from tools.calendar import get_available_dates
-from config.llm import get_llm
-from config.settings import EVENT_DAY_PREFERENCE
-from tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens,increment_events_conducted
-from tools.calendar import create_calendar_event
-from tools.calendar import create_calendar_event
+from backend.graph.state import EventState
+from backend.tools.calendar import get_available_dates
+from backend.config.llm import get_llm
+from backend.config.settings import EVENT_DAY_PREFERENCE
+from backend.tools.coordinators import fetch_candidate_coordinators,reconstruct_names_from_tokens,increment_events_conducted
+from backend.tools.calendar import create_calendar_event
+from backend.tools.calendar import create_calendar_event
 
-from db.repository import get_coordinators_by_names
+from backend.db.repository import get_coordinators_by_names
 
 
 import re  # for smarter parsing
@@ -45,7 +45,7 @@ def suggest_event_idea(state: EventState):
 #HUMAN APPROVE IDEA NODE
 
 def human_approve_idea(state: EventState):
-    print("\nProposed Event Ideas:")
+    '''print("\nProposed Event Ideas:")
     for idx, idea in enumerate(state.ideas, start=1):
         print(f"{idx}. {idea}")
 
@@ -74,8 +74,46 @@ def human_approve_idea(state: EventState):
 
     print("Invalid input. Regenerating ideas.")
     state.idea_approved = False
+    return state'''
+    # Asking for input phase
+    if state.user_response is None:
+        state.awaiting_input = True
+        state.prompt={
+            "type":"approve_idea",
+            "ideas":state.ideas,
+            "instructions": (
+                "Select a number (1-5), "
+                "'r' to regenerate ideas, "
+                "or type a custom event name."
+            ),
+        }
+        return state
+    
+    # Once user input is given processing the input
+    choice = state.user_response.strip()
+    state.user_response = None
+    if choice.lower() == 'r':
+        state.idea_approved = False
+    
+    elif choice.isdigit():
+        index = int(choice) - 1
+        if 0 <= index < len(state.ideas):
+            state.selected_idea = state.ideas[index]
+            state.idea_approved = True
+        else:
+            state.idea_approved = False
+    
+    elif choice:
+        state.selected_idea = choice
+        state.idea_approved = True
+    
+    else:
+        state.idea_approved = False
+    
+    state.awaiting_input = False
+    state.prompt = None
     return state
-
+        
 
 #FETCH DATE NODE
 

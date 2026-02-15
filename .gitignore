@@ -7,4 +7,4 @@ venv/
 *.pyc
 
 #Google Calendar key
-config/google_calendar_sa.json
+config/google_calendar_sa.jsonbackend/config/google_calendar_sa.json
